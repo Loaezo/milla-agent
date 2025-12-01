@@ -1,0 +1,40 @@
+from httpx import URL
+from pydantic import BaseModel, Field, SecretStr, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class LLMSettings(BaseSettings):
+    api_key: SecretStr
+    model: str
+    temperature: float = Field(0, ge=0, le=1)
+    timeout: int = 10
+    max_tokens: int = 1000
+
+    model_config = SettingsConfigDict(env_prefix="LLM_")
+
+
+class ToolSettings(BaseSettings):
+    values_url: URL
+    annual_interest_rate: float = 0.1
+
+    @field_validator("values_url", mode="before")
+    def validate_url(cls, value: str) -> URL:
+        return URL(value)
+
+
+class Car(BaseModel):
+    stock_id: int
+    price: float
+    make: str
+    model: str
+    year: int
+    version: str
+    bluetooth: bool = False
+    largo: float = 0
+    ancho: float = 0
+    altura: float = 0
+    car_play: bool = False
+
+
+class CarOptions(BaseModel):
+    cars: list[Car]
