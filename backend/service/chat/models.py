@@ -29,11 +29,11 @@ class Car(BaseModel):
     model: str
     year: int
     version: str
-    bluetooth: bool = False
-    largo: float = 0
-    ancho: float = 0
-    altura: float = 0
-    car_play: bool = False
+    bluetooth: bool = Field(False, exclude=True)
+    largo: float = Field(0, exclude=True)
+    ancho: float = Field(0, exclude=True)
+    altura: float = Field(0, exclude=True)
+    car_play: bool = Field(False, exclude=True)
 
 
 class CarOptions(BaseModel):

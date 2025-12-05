@@ -35,7 +35,6 @@ class CatalogQuery(BaseModel):
         y se están evaluando distintas opciones.""",
     )
 
-    @computed_field
     @property
     def no_filter_provided(self) -> bool:
         return all(
@@ -67,26 +66,31 @@ def consultar_catalogo(
     herramienta sólo  Si te piden algo acerca del catálogo, para encontrar
     modelos, marcas, año, kilometraje, precio, etc de los autos. Da la
     respuesta en viñetas como una lista de opciones disponibles en markdown,
-    incluyendo el stock_id. No llames a la herramienta `calcular_financiamiento`
-    si no se ha elegido un auto específico."""
-    query_model = CatalogQuery(
-        kilometers=kilometers,
-        max_price=max_price,
-        make=make,
-        model=model,
-        min_year=min_year,
-        bluetooth=bluetooth,
-        car_play=car_play,
-        stock_id=stock_id,
-    )
-    logger.info(f"Checking catalog for query {query_model.model_dump(exclude_none=True)}")
-    df_catalog = load_catalog()
-    if query_model.no_filter_provided:
-        return get_default_options(df_catalog=df_catalog)
-    df_options = _filter_cars(df_catalog, query_model)
-    options = CarOptions(cars=[Car(**row) for _, row in df_options.iterrows()])
-    runtime.store.put(("car_options",), "selected_cars", options)
-    return f"Los resultados son: {df_options.to_string()}"
+    incluyendo el stock_id. Siempre usa esta herramienta para verificar que el
+    auto que escogió el usuario es el correcto, y hasta que te lo confirme,
+    llama a la herramienta `calcular_financiamiento`"""
+    try:
+        query_model = CatalogQuery(
+            kilometers=kilometers,
+            max_price=max_price,
+            make=make,
+            model=model,
+            min_year=min_year,
+            bluetooth=bluetooth,
+            car_play=car_play,
+            stock_id=stock_id,
+        )
+        logger.info(f"Checking catalog for query {query_model.model_dump(exclude_none=True)}")
+        df_catalog = load_catalog()
+        if query_model.no_filter_provided:
+            return get_default_options(df_catalog=df_catalog)
+        df_options = _filter_cars(df_catalog, query_model)
+        options = CarOptions(cars=[Car(**row) for _, row in df_options.iterrows()])
+        runtime.store.put(("car_options",), "selected_cars", options)
+        return f"Los resultados son: {df_options.to_string()}"
+    except Exception as e:
+        logger.error(f"Error loading caralog: {e}")
+        return f"Hubo un problema: {e}"
 
 
 def load_catalog(filepath="backend/service/chat/stock.csv") -> pd.DataFrame:
